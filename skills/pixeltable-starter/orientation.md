@@ -7,7 +7,7 @@ This app lets you build a searchable, multimodal knowledge base — upload docum
 The app enables three user actions:
 
 - **Upload files** — Drop in a PDF, a photo, or a video. The app automatically processes it: chunks documents, generates thumbnails, extracts video keyframes, transcribes audio.
-- **Search everything** — Type a query and get results across all your uploaded content — text, images, and video frames — ranked by similarity.
+- **Search everything** — Type a query and get results across all your uploaded content (text, images, and video frames), ranked by similarity.
 - **Chat with an AI** — Ask questions in a chat interface. The AI agent searches your uploaded content, calls tools, and answers using what it finds.
 
 Everything in this repo exists to make those three user actions work.
@@ -42,10 +42,10 @@ Building a multimodal app usually means assembling a lot of infrastructure yours
 - 🔧 Embedding generation and index management as separate services
 - 🔧 Orchestration logic to make sure steps run in the right order
 
-Pixeltable is a database where you can skip all of that. Here's what it looks like in practice:
+Pixeltable is a database where you can skip all of that. In practice:
 
 - ✅ `setup_pixeltable.py` in this repo is ~380 lines. It defines every pipeline for documents, images, videos, and an 8-step AI agent. That one file *is* the data layer.
-- ✅ When a router calls `table.insert()` (e.g. in `backend/routers/data.py`), the chunking, embedding, transcription, and indexing run as part of the insert. No scripts, no queue, no workers.
+- ✅ When a router calls `table.insert()` (e.g. in `backend/routers/data.py`), the chunking, embedding, transcription, and indexing run as part of the insert, without scripts, a queue, or workers.
 - ✅ Images, video, audio, and documents are column types—you store them in a table the same way you'd store a string or an integer.
 - ✅ Search indexes are defined in the schema, not managed as a separate service.
 
@@ -69,7 +69,7 @@ You pick a video in the browser and hit upload. Here's the full chain, triggered
    - Each sentence gets an embedding, making it searchable by meaning.
 3. None of this required a pipeline script, a background worker, or any orchestration code. You declared the schema once. The insert did the rest.
 
-That's the idea. The whole app is this pattern repeated for documents, images, and chat—plus an 8-step agent reasoning chain that works the same way.
+The whole app repeats this pattern for documents, images, and chat, plus an 8-step agent reasoning chain that works the same way.
 
 </details>
 
@@ -103,7 +103,7 @@ Pixeltable manages its own storage locally (by default in `~/.pixeltable/`). Tab
 <details>
 <summary>Where does the compute happen?</summary>
 
-Also on your machine. When a row is inserted, Pixeltable runs the processing—chunking, embedding, transcription, LLM calls—using your local CPU/GPU and your API keys (for Claude, OpenAI Whisper, etc.).
+Also on your machine. When a row is inserted, Pixeltable runs the processing (chunking, embedding, transcription, LLM calls) using your local CPU/GPU and your API keys (for Claude, OpenAI Whisper, etc.).
 
 </details>
 
@@ -170,7 +170,7 @@ Open `backend/setup_pixeltable.py`. Every pipeline follows the same pattern: cre
 **The image pipeline (lines 86–124)**
 
 Same pattern, shorter. Look at:
-- **Lines 97–100:** `add_computed_column` generates a thumbnail automatically whenever an image is inserted. One line of code—no script, no worker.
+- **Lines 97–100:** `add_computed_column` generates a thumbnail automatically whenever an image is inserted. One line of code, without a script or worker.
 - **Lines 102–106:** `add_embedding_index` uses CLIP instead of a sentence-transformer. CLIP lets you search images by text description ("sunset over mountains").
 
 **The video pipeline (lines 129–228)**
@@ -213,7 +213,7 @@ All 8 steps fire automatically when you insert one row.
 **Open `backend/routers/data.py`**
 
 - **Lines 28–34:** Find `_classify_file`. This function looks at the file extension and decides which Pixeltable table to route it to—documents, images, or videos. This is the decision point for the entire upload flow.
-- **Lines 46–85:** Find `upload_file`. Trace the flow: save file to disk → `pxt.get_table()` to get the right table → `table.insert()`. That single `insert` call is the trigger. Everything you saw in 01—chunking, embedding, transcription—fires automatically from this one line.
+- **Lines 46–85:** Find `upload_file`. Trace the flow: save file to disk → `pxt.get_table()` to get the right table → `table.insert()`. That single `insert` call is the trigger. Everything you saw in 01 (chunking, embedding, transcription) fires automatically from this one line.
 
 **Open `backend/routers/search.py`**
 
@@ -295,7 +295,7 @@ Scroll through both. You'll see the same names repeated across the two files:
 
 Open any matching pair. Inside each one, the field names are the same too. Python's `FileItem` has `uuid`, `name`, `thumbnail`. TypeScript's `FileItem` has `uuid`, `name`, `thumbnail`. Different languages, same words.
 
-That's the contract between the two halves of the app. When these shapes match, the frontend can trust what the backend sends—no guessing field names, no runtime surprises, no "why is this undefined?" bugs. When you add a new feature, you define the shape once in Python, mirror it in TypeScript, and both sides know exactly what data looks like.
+That's the contract between the two halves of the app. When these shapes match, the frontend can trust what the backend sends without guessing field names, hitting runtime surprises, or debugging "why is this undefined?" bugs. When you add a new feature, you define the shape once in Python, mirror it in TypeScript, and both sides know exactly what data looks like.
 
 </details>
 
@@ -331,7 +331,7 @@ This is how the browser talks to the backend. Each function in this file maps to
 - **Lines 61–70:** `search`—sends a query to `/api/search`. That's the endpoint in `routers/search.py`.
 - **Lines 74–82:** `sendQuery`—sends a chat message to `/api/agent/query`. That's the one-insert endpoint in `routers/agent.py`.
 
-Notice: these are just `fetch()` calls with URLs. No Pixeltable imports, no special client. The frontend has no idea Pixeltable exists—it just talks to URLs.
+These are just `fetch()` calls with URLs. The frontend has no idea Pixeltable exists; it just talks to endpoints.
 
 **Open `frontend/src/types/index.ts`**
 
