@@ -2,6 +2,10 @@
 
 Instructions for AI coding agents working with the Pixeltable Starter Kit.
 
+## Repository skills
+
+Additional task-focused instructions live under [`skills/`](skills/) as portable `SKILL.md` files (YAML frontmatter + markdown), usable with any assistant that can read project files. Start with [`skills/pixeltable-starter/SKILL.md`](skills/pixeltable-starter/SKILL.md) when changing this template’s backend, schema, or frontend.
+
 ## Pixeltable Resources
 
 Before modifying this codebase, familiarize yourself with Pixeltable:
